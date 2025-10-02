@@ -3,45 +3,60 @@ package com.ebanisterialopez.malvinlopez_ap2_p1
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.ebanisterialopez.malvinlopez_ap2_p1.ui.theme.MalvinLopez_AP2_P1Theme
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.*
+import androidx.navigation.navArgument
+import com.ebanisterialopez.malvinlopez_ap2_p1.ui.theme.screens.EntradaFormScreen
+import com.ebanisterialopez.malvinlopez_ap2_p1.ui.theme.screens.EntradaListScreen
+import com.ebanisterialopez.malvinlopez_ap2_p1.ui.theme.viewmodel.EntradaHuacalViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            MalvinLopez_AP2_P1Theme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
-        }
+        setContent { MainApp() }
     }
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+fun MainApp() {
+    val navController = rememberNavController()
+    val viewModel: EntradaHuacalViewModel = viewModel()
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    MalvinLopez_AP2_P1Theme {
-        Greeting("Android")
+    NavHost(navController, startDestination = "list") {
+
+        composable("list") {
+            EntradaListScreen(
+                viewModel = viewModel,
+                onAddClick = { navController.navigate("form/new") },
+                onEditClick = { entrada ->
+                    navController.navigate("form/edit/${entrada.idEntrada}")
+                },
+                onDeleteClick = { entrada ->
+                    viewModel.delete(entrada)
+                }
+            )
+        }
+
+        composable("form/new") {
+            EntradaFormScreen(
+                viewModel = viewModel,
+                entradaId = -1,
+                onSave = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            "form/edit/{entradaId}",
+            arguments = listOf(navArgument("entradaId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val entradaId = backStackEntry.arguments?.getInt("entradaId") ?: -1
+            EntradaFormScreen(
+                viewModel = viewModel,
+                entradaId = entradaId,
+                onSave = { navController.popBackStack() }
+            )
+        }
     }
 }
